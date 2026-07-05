@@ -11,6 +11,7 @@ import DashboardStats from "../components/DashboardStats";
 import TopThree from "../components/TopThree";
 import EditTaskModal from "../components/EditTaskModal";
 import { useState } from "react";
+import { useSEO } from "../hooks/useSEO";
 
 export default function Dashboard() {
   const { tasks } = useTasks();
@@ -19,6 +20,11 @@ export default function Dashboard() {
   const { user } = useAuth();
 
   const [editModal, setEditModal] = useState({ isOpen: false, task: null });
+
+  useSEO({
+    title: "Dashboard",
+    description: "Your daily rhythm. View stats, priorities, and execute your tasks."
+  });
 
   const handleAdd = async (task) => {
     try {
@@ -111,7 +117,7 @@ export default function Dashboard() {
       <div className="page-header">
         <div className="flex justify-between items-center">
           <div>
-            <h2>{getGreeting()}, {user?.displayName?.split(' ')[0] || 'there'}.</h2>
+            <h1 className="text-3xl font-bold mb-2">{getGreeting()}, {user?.displayName?.split(' ')[0] || 'there'}.</h1>
             <p>{today} — Time to execute.</p>
           </div>
         </div>

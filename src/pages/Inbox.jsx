@@ -4,6 +4,7 @@ import { useToast } from "../contexts/ToastContext";
 import { useKeyboard } from "../hooks/useKeyboard";
 import { useFocusTrap } from "../hooks/useFocusTrap";
 import ConfirmDialog from "../components/ConfirmDialog";
+import { useSEO } from "../hooks/useSEO";
 
 export default function Inbox() {
   const { tasks: allTasks } = useTasks();
@@ -16,6 +17,11 @@ export default function Inbox() {
   const [scheduleDate, setScheduleDate] = useState("");
   const [deleteDialog, setDeleteDialog] = useState({ isOpen: false, id: null });
   const trapRef = useFocusTrap(scheduleOpen);
+
+  useSEO({
+    title: "Inbox",
+    description: "Capture tasks quickly and schedule them later."
+  });
 
   useKeyboard({
     "escape": () => {
@@ -98,7 +104,7 @@ export default function Inbox() {
       <div className="page-header">
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
-            <h2>📥 Inbox</h2>
+            <h1 className="text-3xl font-bold mb-2">📥 Inbox</h1>
             <p>Capture everything. Decide later. Win daily.</p>
           </div>
           <span className="badge-accent mt-2">{count} unscheduled</span>

@@ -3,6 +3,7 @@ import { useTasks, useTaskActions } from "../hooks/useTasks";
 import { useToast } from "../contexts/ToastContext";
 import { todayKey, timeToMinutes, PRIORITY_RANK } from "../utils/dateUtils";
 import ConfirmDialog from "../components/ConfirmDialog";
+import { useSEO } from "../hooks/useSEO";
 
 export default function Today() {
   const today = todayKey();
@@ -18,6 +19,11 @@ export default function Today() {
 
   // Fail dialog state
   const [failTaskState, setFailTaskState] = useState({ isOpen: false, id: null, reason: "" });
+
+  useSEO({
+    title: "Today",
+    description: "Your focus for today. Decide once. Execute repeatedly."
+  });
 
   // Filter today's tasks
   const tasks = useMemo(() => {
@@ -159,7 +165,7 @@ export default function Today() {
       <div className="page-header">
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
-            <h2>☀️ Today</h2>
+            <h1 className="text-3xl font-bold mb-2">☀️ Today</h1>
             <p>
               {today} • Decide once. Execute repeatedly.
             </p>

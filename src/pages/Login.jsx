@@ -11,6 +11,7 @@ import {
   updateProfile,
   sendPasswordResetEmail,
 } from "firebase/auth";
+import { useSEO } from "../hooks/useSEO";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -23,6 +24,11 @@ export default function Login() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+
+  useSEO({
+    title: "Tempo - Discipline OS",
+    description: "Tempo is not just a to-do list. It's a comprehensive system designed to enforce discipline, track execution, and visualize your life."
+  });
 
   // Redirect if already logged in
   useEffect(() => {

@@ -5,6 +5,7 @@ import { useToast } from "../contexts/ToastContext";
 import { useTasks, useTaskActions } from "../hooks/useTasks";
 import { tomorrowKey as getTomorrowKey } from "../utils/dateUtils";
 import { doc, getDoc, setDoc } from "firebase/firestore";
+import { useSEO } from "../hooks/useSEO";
 
 export default function PlanTomorrow() {
   const { user } = useAuth();
@@ -16,6 +17,11 @@ export default function PlanTomorrow() {
   const [noteSaving, setNoteSaving] = useState(false);
 
   const tomorrow = getTomorrowKey();
+
+  useSEO({
+    title: "Plan Tomorrow",
+    description: "Close the day properly. Schedule tasks and plan tomorrow."
+  });
 
   // Load saved note for tomorrow
   useEffect(() => {
@@ -106,7 +112,7 @@ export default function PlanTomorrow() {
       <div className="page-header">
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
-            <h2>🌙 Plan Tomorrow</h2>
+            <h1 className="text-3xl font-bold mb-2">🌙 Plan Tomorrow</h1>
             <p>Tomorrow date: <span className="font-mono text-[var(--accent)] ml-1">{tomorrow}</span></p>
           </div>
           <span className="badge-accent mt-2">Night Mode Ritual</span>

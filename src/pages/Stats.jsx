@@ -10,7 +10,10 @@ import {
   orderBy,
   limit,
 } from "firebase/firestore";
+import { getDailyScores, getStreak } from "../utils/stats";
 import ScoreHeatmap from "../components/ScoreHeatmap";
+import DailyScore from "../components/DailyScore";
+import { useSEO } from "../hooks/useSEO";
 
 function clamp(n, min, max) {
   return Math.max(min, Math.min(max, n));
@@ -22,6 +25,11 @@ export default function Stats() {
   const [range, setRange] = useState(14);
   const [days, setDays] = useState([]);
   const [loading, setLoading] = useState(false); // ✅ no loading screen on start
+
+  useSEO({
+    title: "Stats",
+    description: "Track your discipline score, streaks, and performance history."
+  });
 
   useEffect(() => {
     if (!user) return;
@@ -97,8 +105,8 @@ export default function Stats() {
       <div className="page-header">
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
-            <h2>📊 Stats</h2>
-            <p>Discipline becomes visible when measured.</p>
+            <h1 className="text-3xl font-bold mb-2">📊 Stats & Analytics</h1>
+            <p>What gets measured gets managed. Watch your discipline grow.</p>
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">

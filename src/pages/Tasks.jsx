@@ -4,6 +4,7 @@ import { useToast } from "../contexts/ToastContext";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { useKeyboard } from "../hooks/useKeyboard";
 import EditTaskModal from "../components/EditTaskModal";
+import { useSEO } from "../hooks/useSEO";
 
 function badgeVariant(value) {
   const variants = {
@@ -34,6 +35,11 @@ export default function Tasks() {
   const [deleteDialog, setDeleteDialog] = useState({ isOpen: false, id: null });
   const [failDialog, setFailDialog] = useState({ isOpen: false, id: null, reason: "" });
   const [editModal, setEditModal] = useState({ isOpen: false, task: null });
+
+  useSEO({
+    title: "All Tasks",
+    description: "Search, filter, and manage all your tasks."
+  });
 
   useKeyboard({
     "mod+k": () => {
@@ -134,7 +140,7 @@ export default function Tasks() {
       <div className="page-header">
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
-            <h2>✅ All Tasks</h2>
+            <h1 className="text-3xl font-bold mb-2">✅ All Tasks</h1>
             <p>Search. Filter. Execute. No more "tomorrow".</p>
           </div>
 

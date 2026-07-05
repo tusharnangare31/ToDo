@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { getDayOfYear, getTotalDaysInYear, daysInMonth } from "../utils/dateUtils";
+import { useSEO } from "../hooks/useSEO";
 
 function monthTitle(year, monthIndex) {
   return new Date(year, monthIndex, 1).toLocaleString("en-IN", { month: "long" });
@@ -14,6 +15,11 @@ export default function Life() {
 
   const remaining = totalDays - dayOfYear;
   const progress = Math.round((dayOfYear / totalDays) * 100);
+
+  useSEO({
+    title: "Life Calendar",
+    description: "Visualize your entire year as a grid of days. Watch time pass in real-time."
+  });
 
   // ✅ view modes
   const [viewMode, setViewMode] = useState("year_days"); // year_days | year_months
@@ -41,7 +47,7 @@ export default function Life() {
       <div className="page-header">
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
-            <h2>⏳ Life Calendar</h2>
+            <h1 className="text-3xl font-bold mb-2">⏳ Life Calendar</h1>
             <p>The year is moving — every circle is one day of your life.</p>
           </div>
 

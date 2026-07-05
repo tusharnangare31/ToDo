@@ -1,7 +1,13 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import { useSEO } from "../hooks/useSEO";
 
 export default function NotFound() {
+  useSEO({
+    title: "404 Not Found",
+    description: "The page you are looking for doesn't exist."
+  });
+
   return (
     <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center animate-fade-in relative overflow-hidden bg-black">
       {/* Background glow */}

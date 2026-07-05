@@ -4,6 +4,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { useToast } from "../contexts/ToastContext";
 import { doc, setDoc } from "firebase/firestore";
 import { useSettings } from "../contexts/SettingsContext";
+import { useSEO } from "../hooks/useSEO";
 
 export default function Settings() {
   const { user } = useAuth();
@@ -12,6 +13,11 @@ export default function Settings() {
 
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState("");
+
+  useSEO({
+    title: "Settings",
+    description: "Configure your discipline rules and system settings."
+  });
 
   const save = async (newSettings) => {
     if (!user) return;
@@ -50,7 +56,7 @@ export default function Settings() {
       <div className="page-header">
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
-            <h2>⚙️ Settings</h2>
+            <h1 className="text-3xl font-bold mb-2">⚙️ Settings</h1>
             <p>Your discipline system rules. Decide once. Follow daily.</p>
           </div>
 
