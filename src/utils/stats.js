@@ -1,22 +1,8 @@
 import { db } from "../firebase";
 import { doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
+import { todayKey, yesterdayKey } from "./dateUtils";
 
-export function todayKey() {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
-export function yesterdayKey() {
-  const t = new Date();
-  t.setDate(t.getDate() - 1);
-  const y = t.getFullYear();
-  const m = String(t.getMonth() + 1).padStart(2, "0");
-  const d = String(t.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
+export { todayKey, yesterdayKey };
 
 export function dailyDocId(uid, dateKey) {
   return `${uid}_${dateKey}`;

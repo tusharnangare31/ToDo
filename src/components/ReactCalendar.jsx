@@ -1,29 +1,7 @@
 import React, { useMemo, useState } from "react";
-
-function formatDateKey(date) {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
-function startOfMonth(date) {
-  return new Date(date.getFullYear(), date.getMonth(), 1);
-}
-
-function endOfMonth(date) {
-  return new Date(date.getFullYear(), date.getMonth() + 1, 0);
-}
-
-function isSameDay(a, b) {
-  return (
-    a.getFullYear() === b.getFullYear() &&
-    a.getMonth() === b.getMonth() &&
-    a.getDate() === b.getDate()
-  );
-}
-
-const priorityRank = { high: 3, medium: 2, low: 1 };
+import { formatDateKey, startOfMonth, endOfMonth, isSameDay, PRIORITY_RANK } from "../utils/dateUtils";
+import { useKeyboard } from "../hooks/useKeyboard";
+import { useFocusTrap } from "../hooks/useFocusTrap";
 
 function dotClass(priority) {
   if (priority === "high") return "bg-white";
@@ -39,12 +17,19 @@ export default function ReactCalendar({ tasks = [], onQuickAdd }) {
 
   // ✅ POPUP state
   const [openPopup, setOpenPopup] = useState(false);
+  const trapRef = useFocusTrap(openPopup);
 
   // popup inputs
   const [queryText, setQueryText] = useState("");
   const [quickTitle, setQuickTitle] = useState("");
   const [quickPriority, setQuickPriority] = useState("medium");
   const [quickType, setQuickType] = useState("study");
+
+  useKeyboard({
+    "escape": () => {
+      if (openPopup) setOpenPopup(false);
+    }
+  });
 
   // ✅ tasks grouped by date (sorted)
   const tasksByDate = useMemo(() => {
@@ -56,7 +41,7 @@ export default function ReactCalendar({ tasks = [], onQuickAdd }) {
     }
     Object.keys(map).forEach((key) => {
       map[key] = map[key].sort(
-        (a, b) => (priorityRank[b.priority] || 0) - (priorityRank[a.priority] || 0)
+        (a, b) => (PRIORITY_RANK[b.priority] || 0) - (PRIORITY_RANK[a.priority] || 0)
       );
     });
     return map;
@@ -108,28 +93,29 @@ export default function ReactCalendar({ tasks = [], onQuickAdd }) {
   };
 
   const handleQuickAdd = async () => {
-    if (!onQuickAdd) {
-      alert("Quick Add needs onQuickAdd prop (Dashboard must pass addTask).");
-      return;
-    }
+    if (!onQuickAdd) return;
 
     const title = quickTitle.trim();
     if (!title) return;
 
-    await onQuickAdd({
-      title,
-      dueDate: selectedKey,
-      priority: quickPriority,
-      type: quickType,
-      difficulty: "normal",
-      status: "pending",
-      startTime: "",
-      endTime: "",
-      postponeCount: 0,
-      completedAt: null,
-    });
+    try {
+      await onQuickAdd({
+        title,
+        dueDate: selectedKey,
+        priority: quickPriority,
+        type: quickType,
+        difficulty: "normal",
+        status: "pending",
+        startTime: "",
+        endTime: "",
+        postponeCount: 0,
+        completedAt: null,
+      });
 
-    setQuickTitle("");
+      setQuickTitle("");
+    } catch (err) {
+      console.error("Quick Add failed:", err);
+    }
   };
 
   return (
@@ -202,10 +188,10 @@ export default function ReactCalendar({ tasks = [], onQuickAdd }) {
               key={idx}
               onClick={() => handleDateClick(date)}
               className={[
-                "h-[92px] rounded-2xl border text-left p-2 transition relative overflow-hidden",
+                "h-20 sm:h-[92px] rounded-2xl border text-left p-2 transition relative overflow-hidden active:scale-[0.98]",
                 selected
                   ? "border-white bg-white text-black"
-                  : "border-white/10 bg-white/5 hover:bg-white/10",
+                  : "border-white/10 bg-white/5 hover:bg-white/10 active:bg-white/20",
               ].join(" ")}
             >
               {isToday && !selected && (
@@ -264,6 +250,7 @@ export default function ReactCalendar({ tasks = [], onQuickAdd }) {
 
           {/* modal */}
           <div
+            ref={trapRef}
             className="relative w-full max-w-xl card p-5"
             onClick={(e) => e.stopPropagation()}
           >

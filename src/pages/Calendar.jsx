@@ -1,27 +1,35 @@
-import React, { useEffect, useState } from "react";
-import { auth, db } from "../firebase";
-import { collection, onSnapshot, query, where } from "firebase/firestore";
+import React from "react";
+import { useTasks, useTaskActions } from "../hooks/useTasks";
+import { useToast } from "../contexts/ToastContext";
 import ReactCalendar from "../components/ReactCalendar";
 
 export default function Calendar() {
-  const user = auth.currentUser;
-  const [tasks, setTasks] = useState([]);
+  const { tasks } = useTasks();
+  const { addTask } = useTaskActions();
+  const toast = useToast();
 
-  useEffect(() => {
-    if (!user) return;
-
-    const q = query(collection(db, "tasks"), where("uid", "==", user.uid));
-    const unsub = onSnapshot(q, (snap) => {
-      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      setTasks(list);
-    });
-
-    return () => unsub();
-  }, [user]);
+  const handleQuickAdd = async (task) => {
+    try {
+      await addTask(task);
+      toast.success("Task added from calendar");
+    } catch (err) { console.error(err);
+      toast.error("Failed to add task");
+    }
+  };
 
   return (
-    <div className="space-y-5">
-      <ReactCalendar tasks={tasks} />
+    <div className="space-y-6 animate-fade-in p-6">
+      {/* Header */}
+      <div className="page-header">
+        <div className="flex justify-between items-center">
+          <div>
+            <h2>🗓️ Calendar</h2>
+            <p>Your bird's-eye view of time.</p>
+          </div>
+        </div>
+      </div>
+
+      <ReactCalendar tasks={tasks} onQuickAdd={handleQuickAdd} />
     </div>
   );
 }

@@ -1,24 +1,11 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { auth, db } from "../firebase";
+import { db } from "../firebase";
+import { useAuth } from "../contexts/AuthContext";
+import { formatDateKey, startOfMonth, endOfMonth } from "../utils/dateUtils";
 import { collection, getDocs, query, where } from "firebase/firestore";
 
-function dateKey(date) {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
-function startOfMonth(date) {
-  return new Date(date.getFullYear(), date.getMonth(), 1);
-}
-
-function endOfMonth(date) {
-  return new Date(date.getFullYear(), date.getMonth() + 1, 0);
-}
-
 export default function ScoreHeatmap() {
-  const user = auth.currentUser;
+  const { user } = useAuth();
 
   const [currentMonth, setCurrentMonth] = useState(() => new Date());
   const [daily, setDaily] = useState({}); // dateKey -> stats
@@ -69,7 +56,7 @@ export default function ScoreHeatmap() {
 
     const list = [];
     for (let d = 1; d <= end.getDate(); d++) {
-      const key = dateKey(new Date(start.getFullYear(), start.getMonth(), d));
+      const key = formatDateKey(new Date(start.getFullYear(), start.getMonth(), d));
       list.push(daily[key]?.score || 0);
     }
     return list;
@@ -149,7 +136,7 @@ export default function ScoreHeatmap() {
             );
           }
 
-          const key = dateKey(d);
+          const key = formatDateKey(d);
           const stat = daily[key] || { score: 0, completed: 0, postponed: 0, failed: 0 };
           const score = stat.score || 0;
 

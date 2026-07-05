@@ -1,64 +1,147 @@
-import React, { useEffect, useState } from "react";
+import React, { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { onAuthStateChanged } from "firebase/auth";
-import { auth } from "./firebase";
+import { useAuth } from "./contexts/AuthContext";
 
 import Login from "./pages/Login";
 import AppLayout from "./layouts/AppLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
+import ErrorBoundary from "./components/ErrorBoundary";
 
-import Dashboard from "./pages/Dashboard";
-import Tasks from "./pages/Tasks";
-import Calendar from "./pages/Calendar";
-import Stats from "./pages/Stats";
-import Life from "./pages/Life";
-import Settings from "./pages/Settings";
-import Today from "./pages/Today";
-import Inbox from "./pages/Inbox";
-import PlanTomorrow from "./pages/PlanTomorrow";
+// Lazy-loaded route pages (code splitting)
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const Tasks = lazy(() => import("./pages/Tasks"));
+const Calendar = lazy(() => import("./pages/Calendar"));
+const Stats = lazy(() => import("./pages/Stats"));
+const Life = lazy(() => import("./pages/Life"));
+const Settings = lazy(() => import("./pages/Settings"));
+const Today = lazy(() => import("./pages/Today"));
+const Inbox = lazy(() => import("./pages/Inbox"));
+const PlanTomorrow = lazy(() => import("./pages/PlanTomorrow"));
+const NotFound = lazy(() => import("./pages/NotFound"));
 
-
+function PageLoader() {
+  return (
+    <div className="flex items-center justify-center py-20">
+      <div className="text-center">
+        <div className="w-6 h-6 border-2 border-white/20 border-t-white rounded-full animate-spin mx-auto mb-3" />
+        <p className="text-xs text-zinc-500">Loading page...</p>
+      </div>
+    </div>
+  );
+}
 
 export default function App() {
-  const [loading, setLoading] = useState(true);
+  const { loading } = useAuth();
 
-  useEffect(() => {
-    const unsub = onAuthStateChanged(auth, () => {
-      setLoading(false);
-    });
-    return () => unsub();
-  }, []);
-
-  if (loading)
-    return <div className="min-h-screen bg-black text-white p-6">Loading...</div>;
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-black text-white flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-8 h-8 border-2 border-white/30 border-t-white rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-sm text-zinc-400">Loading...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Login />} />
+    <ErrorBoundary>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<Login />} />
 
-        {/* Protected App */}
-        <Route
-          path="/app"
-          element={
-            <ProtectedRoute>
-              <AppLayout />
-            </ProtectedRoute>
-          }
-        >
-          <Route index element={<Dashboard />} />
-          <Route path="today" element={<Today />} />
-          <Route path="plan" element={<PlanTomorrow />} /> {/* ✅ ADDED */}
-          <Route path="inbox" element={<Inbox />} />
-          <Route path="tasks" element={<Tasks />} />
-          <Route path="calendar" element={<Calendar />} />
-          <Route path="stats" element={<Stats />} />
-          <Route path="life" element={<Life />} />
-          <Route path="settings" element={<Settings />} />
-        </Route>
+          <Route
+            path="/app"
+            element={
+              <ProtectedRoute>
+                <AppLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route
+              index
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <Dashboard />
+                </Suspense>
+              }
+            />
+            <Route
+              path="today"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <Today />
+                </Suspense>
+              }
+            />
+            <Route
+              path="plan"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <PlanTomorrow />
+                </Suspense>
+              }
+            />
+            <Route
+              path="inbox"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <Inbox />
+                </Suspense>
+              }
+            />
+            <Route
+              path="tasks"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <Tasks />
+                </Suspense>
+              }
+            />
+            <Route
+              path="calendar"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <Calendar />
+                </Suspense>
+              }
+            />
+            <Route
+              path="stats"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <Stats />
+                </Suspense>
+              }
+            />
+            <Route
+              path="life"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <Life />
+                </Suspense>
+              }
+            />
+            <Route
+              path="settings"
+              element={
+                <Suspense fallback={<PageLoader />}>
+                  <Settings />
+                </Suspense>
+              }
+            />
+          </Route>
 
-        <Route path="*" element={<Navigate to="/app" />} />
-      </Routes>
-    </BrowserRouter>
+          <Route
+            path="*"
+            element={
+              <Suspense fallback={<PageLoader />}>
+                <NotFound />
+              </Suspense>
+            }
+          />
+        </Routes>
+      </BrowserRouter>
+    </ErrorBoundary>
   );
 }

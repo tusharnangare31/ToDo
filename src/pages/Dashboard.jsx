@@ -1,17 +1,7 @@
-import React, { useEffect, useState } from "react";
-import { auth, db } from "../firebase";
-import { useNavigate } from "react-router-dom";
-
-import {
-  collection,
-  addDoc,
-  onSnapshot,
-  query,
-  where,
-  deleteDoc,
-  doc,
-  updateDoc,
-} from "firebase/firestore";
+import React from "react";
+import { useTasks, useTaskActions } from "../hooks/useTasks";
+import { useToast } from "../contexts/ToastContext";
+import { useAuth } from "../contexts/AuthContext";
 
 import TaskForm from "../components/TaskForm";
 import TaskList from "../components/TaskList";
@@ -19,104 +9,145 @@ import ReactCalendar from "../components/ReactCalendar";
 import LifeCalendar from "../components/LifeCalendar";
 import DashboardStats from "../components/DashboardStats";
 import TopThree from "../components/TopThree";
-
-function tomorrowKey() {
-  const t = new Date();
-  t.setDate(t.getDate() + 1);
-  const y = t.getFullYear();
-  const m = String(t.getMonth() + 1).padStart(2, "0");
-  const d = String(t.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
+import EditTaskModal from "../components/EditTaskModal";
+import { useState } from "react";
 
 export default function Dashboard() {
-  const navigate = useNavigate(); // ✅ Hook INSIDE component
+  const { tasks } = useTasks();
+  const { addTask, deleteTask, completeTask, startTask, postponeTask, failTask, updateTask } = useTaskActions();
+  const toast = useToast();
+  const { user } = useAuth();
 
-  const [tasks, setTasks] = useState([]);
-  const user = auth.currentUser;
+  const [editModal, setEditModal] = useState({ isOpen: false, task: null });
 
-  // ✅ if user not ready (refresh case), go login
-  useEffect(() => {
-    if (!user) {
-      navigate("/", { replace: true });
+  const handleAdd = async (task) => {
+    try {
+      await addTask(task);
+      toast.success("Task added");
+    } catch (err) {
+      toast.error("Failed to add task");
+      console.error(err);
+      throw err;
     }
-  }, [user, navigate]);
-
-  useEffect(() => {
-    if (!user) return;
-
-    const q = query(collection(db, "tasks"), where("uid", "==", user.uid));
-
-    const unsub = onSnapshot(q, (snap) => {
-      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      setTasks(list);
-    });
-
-    return () => unsub();
-  }, [user]);
-
-  const addTask = async (task) => {
-    if (!user) return;
-
-    await addDoc(collection(db, "tasks"), {
-      ...task,
-      uid: user.uid,
-      createdAt: Date.now(),
-    });
   };
 
-  const deleteTask = async (id) => {
-    await deleteDoc(doc(db, "tasks", id));
+  const handleDelete = async (id) => {
+    try {
+      await deleteTask(id);
+      toast.info("Task deleted");
+    } catch (err) {
+      toast.error("Failed to delete task");
+      console.error(err);
+    }
   };
 
-  const completeTask = async (id) => {
-    await updateDoc(doc(db, "tasks", id), {
-      status: "done",
-      completedAt: Date.now(),
-    });
+  const handleComplete = async (id) => {
+    try {
+      await completeTask(id);
+      toast.success("Task completed! 🎉");
+    } catch (err) {
+      toast.error("Failed to complete task");
+      console.error(err);
+    }
   };
 
-  const postponeTask = async (id) => {
-    await updateDoc(doc(db, "tasks", id), {
-      dueDate: tomorrowKey(),
-      status: "pending",
-      postponeCount: 1,
-    });
+  const handleStart = async (id) => {
+    try {
+      await startTask(id, tasks);
+      toast.info("Task started — stay focused");
+    } catch (err) {
+      toast.error("Failed to start task");
+      console.error(err);
+    }
   };
 
-  const failTask = async (id, reason) => {
-    await updateDoc(doc(db, "tasks", id), {
-      status: "failed",
-      failedAt: Date.now(),
-      failedReason: reason || "No reason",
-    });
+  const handlePostpone = async (id) => {
+    try {
+      await postponeTask(id);
+      toast.warn("Task postponed to tomorrow");
+    } catch (err) {
+      toast.error("Failed to postpone task");
+      console.error(err);
+    }
   };
+
+  const handleFail = async (id, reason) => {
+    try {
+      await failTask(id, reason);
+      toast.error("Task marked as failed");
+    } catch (err) {
+      toast.error("Failed to update task");
+      console.error(err);
+    }
+  };
+
+  const handleEditSave = async (id, data) => {
+    try {
+      await updateTask(id, data);
+      toast.success("Task updated");
+    } catch (err) {
+      toast.error("Failed to update task");
+      console.error(err);
+    }
+  };
+
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return "Good morning";
+    if (hour < 17) return "Good afternoon";
+    return "Good evening";
+  };
+
+  const today = new Date().toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  });
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6 animate-fade-in p-6">
+      
+      {/* Greeting Header */}
+      <div className="page-header">
+        <div className="flex justify-between items-center">
+          <div>
+            <h2>{getGreeting()}, {user?.displayName?.split(' ')[0] || 'there'}.</h2>
+            <p>{today} — Time to execute.</p>
+          </div>
+        </div>
+      </div>
+
       <DashboardStats tasks={tasks} />
 
-      {/* ✅ Life Calendar on top */}
       <LifeCalendar />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <div className="lg:col-span-4 space-y-5">
           <TopThree tasks={tasks} />
-          <TaskForm onAdd={addTask} />
+          <TaskForm onAdd={handleAdd} />
         </div>
 
         <div className="lg:col-span-8 space-y-5">
-          <ReactCalendar tasks={tasks} onQuickAdd={addTask} />
+          <ReactCalendar tasks={tasks} onQuickAdd={handleAdd} />
 
           <TaskList
             tasks={tasks}
-            onDelete={deleteTask}
-            onComplete={completeTask}
-            onPostpone={postponeTask}
-            onFail={failTask}
+            onDelete={handleDelete}
+            onComplete={handleComplete}
+            onPostpone={handlePostpone}
+            onFail={handleFail}
+            onStart={handleStart}
+            onEdit={(task) => setEditModal({ isOpen: true, task })}
           />
         </div>
       </div>
+
+      <EditTaskModal
+        isOpen={editModal.isOpen}
+        task={editModal.task}
+        onClose={() => setEditModal({ isOpen: false, task: null })}
+        onSave={handleEditSave}
+      />
     </div>
   );
 }

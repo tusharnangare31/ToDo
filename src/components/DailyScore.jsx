@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from "react";
-import { auth, db } from "../firebase";
+import { db } from "../firebase";
+import { useAuth } from "../contexts/AuthContext";
 import { doc, onSnapshot } from "firebase/firestore";
 import { dailyDocId, todayKey, ensureDay } from "../utils/stats";
 
 export default function DailyScore() {
-  const user = auth.currentUser;
+  const { user } = useAuth();
   const [data, setData] = useState(null);
 
   useEffect(() => {
@@ -16,6 +17,8 @@ export default function DailyScore() {
     const ref = doc(db, "dailyStats", dailyDocId(user.uid, k));
     const unsub = onSnapshot(ref, (snap) => {
       setData(snap.exists() ? snap.data() : null);
+    }, (err) => {
+      console.error("DailyScore snapshot error:", err);
     });
 
     return () => unsub();

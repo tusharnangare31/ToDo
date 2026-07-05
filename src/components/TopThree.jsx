@@ -1,26 +1,19 @@
 import React, { useMemo } from "react";
+import { isToday, PRIORITY_RANK } from "../utils/dateUtils";
 
-function isToday(dateStr) {
-  if (!dateStr) return false;
-  const today = new Date();
-  const y = today.getFullYear();
-  const m = String(today.getMonth() + 1).padStart(2, "0");
-  const d = String(today.getDate()).padStart(2, "0");
-  return dateStr === `${y}-${m}-${d}`;
-}
-
-const priorityRank = { high: 3, medium: 2, low: 1 };
+const priorityBadge = { high: "badge-danger", medium: "badge-warn", low: "badge" };
 
 export default function TopThree({ tasks = [] }) {
   const top = useMemo(() => {
     const todays = tasks
       .filter((t) => isToday(t.dueDate))
-      .filter((t) => t.status !== "completed");
+      .filter((t) => t.status !== "done" && t.status !== "failed");
 
-    // pick top priority tasks
-    const sorted = [...todays].sort(
-      (a, b) => (priorityRank[b.priority] || 0) - (priorityRank[a.priority] || 0)
-    );
+    const sorted = [...todays].sort((a, b) => {
+      if (a.isTop3 && !b.isTop3) return -1;
+      if (!a.isTop3 && b.isTop3) return 1;
+      return (PRIORITY_RANK[b.priority] || 0) - (PRIORITY_RANK[a.priority] || 0);
+    });
 
     return sorted.slice(0, 3);
   }, [tasks]);
@@ -28,31 +21,36 @@ export default function TopThree({ tasks = [] }) {
   return (
     <div className="card p-5">
       <div className="flex items-center justify-between mb-4">
-        <h3 className="font-semibold text-lg">🔥 Top 3 (Today)</h3>
-        <span className="badge">no excuses</span>
+        <h3 className="text-sm font-semibold text-zinc-200">Top 3 Today</h3>
+        <span className="badge-accent">no excuses ({tasks.length} total tasks)</span>
       </div>
 
       {top.length === 0 ? (
-        <p className="text-sm text-zinc-400">
-          No Top tasks for today. Add tasks with today’s date.
-        </p>
+        <div className="empty-state py-8">
+          <div className="empty-state-icon">\U0001F3AF</div>
+          <p className="empty-state-text">No top tasks for today. Add tasks with today\u2019s date.</p>
+        </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-2.5">
           {top.map((t, idx) => (
             <div
               key={t.id}
-              className="p-4 rounded-3xl bg-white/5 border border-white/10"
+              className="flex items-start gap-3 p-3.5 rounded-xl border transition hover:bg-white/[0.03]"
+              style={{ borderColor: "var(--border)" }}
             >
-              <p className="text-xs text-zinc-400 mb-1">Priority #{idx + 1}</p>
-              <p className="font-semibold">{t.title}</p>
-              <p className="text-xs text-zinc-400 mt-2">
-                {t.startTime ? `⏰ ${t.startTime}` : "No time"}{" "}
-                {t.endTime ? `→ ${t.endTime}` : ""}
-              </p>
-              <div className="mt-3 flex gap-2 flex-wrap">
-                <span className="badge">#{t.type}</span>
-                <span className="badge">{t.priority}</span>
-                <span className="badge">{t.difficulty}</span>
+              <div
+                className="w-6 h-6 rounded-lg flex items-center justify-center text-[11px] font-bold shrink-0 mt-0.5"
+                style={{ background: "var(--accent-dim)", color: "var(--accent)" }}
+              >
+                {idx + 1}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-zinc-200 truncate">{t.title}</p>
+                <div className="flex items-center gap-2 mt-2">
+                  <span className={priorityBadge[t.priority] || "badge"}>{t.priority}</span>
+                  <span className="badge">#{t.type}</span>
+                  {t.startTime && <span className="text-[10px] text-zinc-500">{t.startTime}</span>}
+                </div>
               </div>
             </div>
           ))}

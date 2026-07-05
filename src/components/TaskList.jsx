@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { useSettings } from "../contexts/SettingsContext";
 
 export default function TaskList({
   tasks = [],
@@ -7,8 +8,10 @@ export default function TaskList({
   onPostpone,
   onFail,
   onStart,
-  commitmentMode = true,
+  onEdit,
 }) {
+  const { settings } = useSettings();
+  const commitmentMode = settings.commitmentMode;
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all"); // all | pending | doing | done | failed
 
@@ -85,14 +88,14 @@ export default function TaskList({
               <div
                 key={t.id}
                 className={[
-                  "p-4 rounded-3xl border transition",
+                  "task-card",
                   done
-                    ? "border-white/10 bg-white/5 opacity-70"
+                    ? "opacity-70 bg-white/5 border-white/10"
                     : failed
-                    ? "border-red-500/20 bg-red-500/10"
+                    ? "border-red-500/30 bg-red-500/10"
                     : locked
                     ? "border-white/25 bg-white/10"
-                    : "border-white/10 bg-white/5 hover:bg-white/10",
+                    : "",
                 ].join(" ")}
               >
                 <div className="flex items-start justify-between gap-3">
@@ -161,6 +164,10 @@ export default function TaskList({
                         ▶ Start
                       </button>
                     )}
+
+                    <button className="btn-ghost" onClick={() => onEdit?.(t)}>
+                      ✏️ Edit
+                    </button>
 
                     {!done && !failed && (
                       <>

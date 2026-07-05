@@ -1,46 +1,358 @@
 @import "tailwindcss";
 
+/* ── Design Tokens ─────────────────────────────────────── */
+:root {
+  --bg-primary: #09090b;
+  --bg-elevated: #111113;
+  --glass: rgba(17, 17, 19, 0.75);
+  --glass-light: rgba(255, 255, 255, 0.04);
+  --glass-hover: rgba(255, 255, 255, 0.08);
+  --border: rgba(255, 255, 255, 0.08);
+  --border-hover: rgba(255, 255, 255, 0.16);
+  --accent: #a78bfa;
+  --accent-dim: rgba(167, 139, 250, 0.15);
+  --accent-border: rgba(167, 139, 250, 0.25);
+  --accent-glow: #7c3aed;
+  --success: #34d399;
+  --success-dim: rgba(52, 211, 153, 0.12);
+  --success-border: rgba(52, 211, 153, 0.25);
+  --danger: #f87171;
+  --danger-dim: rgba(248, 113, 113, 0.12);
+  --danger-border: rgba(248, 113, 113, 0.25);
+  --warn: #fbbf24;
+  --warn-dim: rgba(251, 191, 36, 0.12);
+  --warn-border: rgba(251, 191, 36, 0.25);
+  --text-primary: #fafafa;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+  --blob-1: radial-gradient(circle, rgba(124, 58, 237, 0.35), transparent 70%);
+  --blob-2: radial-gradient(circle, rgba(168, 85, 247, 0.25), transparent 70%);
+}
+
 @layer components {
+  /* ── Card ───────────────────────────────────────────── */
   .card {
-    @apply rounded-3xl border border-white/10 shadow-2xl;
-    background: rgba(24, 24, 27, 0.72); /* zinc-900 with opacity */
-    backdrop-filter: blur(18px);
+    @apply rounded-2xl border shadow-lg;
+    border-color: var(--border);
+    background: var(--glass);
+    backdrop-filter: blur(24px);
   }
 
-  .input {
-    @apply w-full p-3 rounded-2xl border border-white/10 outline-none focus:ring-2 focus:ring-white/30;
-    background: rgba(9, 9, 11, 0.72); /* zinc-950 with opacity */
+  /* ── Page Header ─────────────────────────────────────── */
+  .page-header {
+    @apply rounded-2xl border shadow-lg p-5;
+    border-color: var(--border);
+    background: var(--glass);
+    backdrop-filter: blur(24px);
   }
+  .page-header h2 {
+    @apply text-xl font-bold tracking-tight;
+    color: var(--text-primary);
+  }
+  .page-header p {
+    @apply text-sm mt-1.5;
+    color: var(--text-secondary);
+  }
+
+  /* ── Section Card ────────────────────────────────────── */
+  .section-card {
+    @apply p-4 rounded-2xl border;
+    border-color: var(--border);
+    background: var(--glass-light);
+  }
+
+  /* ── Form Controls ─────────────────────────────────── */
+  .input {
+    @apply w-full px-4 py-3 rounded-xl border outline-none transition-all text-sm;
+    background: rgba(9, 9, 11, 0.6);
+    border-color: var(--border);
+    color: var(--text-primary);
+  }
+  .input:focus {
+    border-color: var(--accent-border);
+    box-shadow: 0 0 0 3px var(--accent-dim);
+  }
+  .input::placeholder { color: rgba(161, 161, 170, 0.6); }
 
   .select {
-    @apply w-full p-3 rounded-2xl border border-white/10 outline-none focus:ring-2 focus:ring-white/30;
-    background: rgba(9, 9, 11, 0.72);
+    @apply w-full px-4 py-3 rounded-xl border outline-none transition-all text-sm;
+    background: rgba(9, 9, 11, 0.6);
+    border-color: var(--border);
+    color: var(--text-primary);
+  }
+  .select:focus {
+    border-color: var(--accent-border);
+    box-shadow: 0 0 0 3px var(--accent-dim);
   }
 
+  /* ── Buttons ───────────────────────────────────────── */
   .btn-primary {
-    @apply w-full px-4 py-3 rounded-2xl font-semibold transition active:scale-[0.98];
-    background: white;
-    color: black;
+    @apply px-5 py-2.5 rounded-xl font-semibold text-sm transition-all active:scale-[0.97];
+    background: var(--accent);
+    color: #000;
   }
-
   .btn-primary:hover {
-    background: #e4e4e7; /* zinc-200 */
+    filter: brightness(1.15);
+    box-shadow: 0 0 24px var(--accent-dim);
+  }
+  .btn-primary:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    transform: none;
+    filter: none;
+    box-shadow: none;
   }
 
   .btn-ghost {
-    @apply px-4 py-3 rounded-2xl font-semibold transition active:scale-[0.98];
-    border: 1px solid rgba(255, 255, 255, 0.10);
-    background: rgba(255, 255, 255, 0.05);
-    color: white;
+    @apply px-4 py-2.5 rounded-xl font-medium text-sm transition-all active:scale-[0.97];
+    border: 1px solid var(--border);
+    background: var(--glass-light);
+    color: #e4e4e7;
   }
-
   .btn-ghost:hover {
-    background: rgba(255, 255, 255, 0.10);
+    background: var(--glass-hover);
+    border-color: var(--border-hover);
+  }
+  .btn-ghost:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    transform: none;
   }
 
-  .badge {
-    @apply px-3 py-1 rounded-full text-xs;
-    border: 1px solid rgba(255, 255, 255, 0.10);
-    background: rgba(255, 255, 255, 0.05);
+  .btn-danger {
+    @apply px-4 py-2.5 rounded-xl font-medium text-sm transition-all active:scale-[0.97];
+    border: 1px solid var(--danger-border);
+    background: var(--danger-dim);
+    color: var(--danger);
   }
+  .btn-danger:hover {
+    background: rgba(248, 113, 113, 0.2);
+  }
+
+  .btn-success {
+    @apply px-4 py-2.5 rounded-xl font-medium text-sm transition-all active:scale-[0.97];
+    border: 1px solid var(--success-border);
+    background: var(--success-dim);
+    color: var(--success);
+  }
+  .btn-success:hover {
+    background: rgba(52, 211, 153, 0.2);
+  }
+
+  .btn-icon {
+    @apply w-9 h-9 rounded-lg flex items-center justify-center transition-all active:scale-[0.95];
+    border: 1px solid var(--border);
+    background: var(--glass-light);
+    color: #a1a1aa;
+    font-size: 0.875rem;
+  }
+  .btn-icon:hover {
+    background: var(--glass-hover);
+    border-color: var(--border-hover);
+    color: #e4e4e7;
+  }
+
+  /* ── Toggle Button ──────────────────────────────────── */
+  .toggle-btn {
+    @apply relative inline-flex h-7 w-12 items-center rounded-full transition-colors cursor-pointer;
+    background: rgba(255, 255, 255, 0.1);
+  }
+  .toggle-btn[data-active="true"] {
+    background: var(--accent);
+  }
+  .toggle-btn .toggle-dot {
+    @apply inline-block h-5 w-5 rounded-full transition-transform;
+    background: white;
+    transform: translateX(4px);
+  }
+  .toggle-btn[data-active="true"] .toggle-dot {
+    transform: translateX(24px);
+  }
+
+  /* ── Badges ────────────────────────────────────────── */
+  .badge {
+    @apply inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-medium tracking-wide;
+    border: 1px solid var(--border);
+    background: var(--glass-light);
+    color: var(--text-secondary);
+  }
+
+  .badge-accent {
+    @apply inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-medium tracking-wide;
+    border: 1px solid var(--accent-border);
+    background: var(--accent-dim);
+    color: var(--accent);
+  }
+
+  .badge-success {
+    @apply inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-medium tracking-wide;
+    border: 1px solid var(--success-border);
+    background: var(--success-dim);
+    color: var(--success);
+  }
+
+  .badge-danger {
+    @apply inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-medium tracking-wide;
+    border: 1px solid var(--danger-border);
+    background: var(--danger-dim);
+    color: var(--danger);
+  }
+
+  .badge-warn {
+    @apply inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-medium tracking-wide;
+    border: 1px solid var(--warn-border);
+    background: var(--warn-dim);
+    color: var(--warn);
+  }
+
+  /* ── Section Header ────────────────────────────────── */
+  .section-title {
+    @apply text-[11px] font-semibold uppercase tracking-widest;
+    color: var(--text-muted);
+  }
+
+  /* ── Stat Card ─────────────────────────────────────── */
+  .stat-card {
+    @apply rounded-2xl border p-5;
+    border-color: var(--border);
+    background: var(--glass);
+    backdrop-filter: blur(24px);
+  }
+  .stat-label {
+    @apply text-[11px] uppercase tracking-widest font-medium;
+    color: var(--text-muted);
+  }
+  .stat-value {
+    @apply text-2xl font-bold mt-1.5 tracking-tight;
+    color: var(--text-primary);
+  }
+
+  /* ── Empty State ───────────────────────────────────── */
+  .empty-state {
+    @apply flex flex-col items-center justify-center py-12 text-center;
+  }
+  .empty-state-icon {
+    @apply text-4xl mb-3 opacity-30;
+  }
+  .empty-state-text {
+    @apply text-sm max-w-[280px] leading-relaxed;
+    color: var(--text-muted);
+  }
+
+  /* ── Task Card ─────────────────────────────────────── */
+  .task-card {
+    @apply p-4 rounded-2xl border transition-all;
+    border-color: var(--border);
+    background: var(--glass-light);
+  }
+  .task-card:hover {
+    background: var(--glass-hover);
+    border-color: var(--border-hover);
+  }
+
+  /* ── Progress Bar ──────────────────────────────────── */
+  .progress-track {
+    @apply w-full h-1.5 rounded-full overflow-hidden;
+    background: rgba(255, 255, 255, 0.06);
+  }
+  .progress-bar {
+    @apply h-full rounded-full transition-all duration-700;
+    background: var(--accent);
+  }
+
+  /* ── Divider ───────────────────────────────────────── */
+  .divider {
+    @apply border-0 h-px my-4;
+    background: var(--border);
+  }
+
+  /* ── Confirm Dialog ────────────────────────────────── */
+  .confirm-overlay {
+    @apply fixed inset-0 z-[9998] flex items-center justify-center px-4;
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(8px);
+  }
+  .confirm-card {
+    @apply w-full max-w-sm rounded-2xl border p-6 shadow-2xl;
+    border-color: var(--border);
+    background: var(--bg-elevated);
+    animation: fade-in-scale 0.15s ease-out;
+  }
+}
+
+/* ── Animations ──────────────────────────────────────── */
+@keyframes slide-in {
+  from { opacity: 0; transform: translateX(100%) scale(0.96); }
+  to   { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes slide-out {
+  from { opacity: 1; transform: translateX(0) scale(1); }
+  to   { opacity: 0; transform: translateX(100%) scale(0.96); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fade-in-scale {
+  from { opacity: 0; transform: scale(0.97); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 0 0 var(--accent-dim); }
+  50%      { box-shadow: 0 0 16px 4px var(--accent-dim); }
+}
+
+@keyframes blob-float {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33%      { transform: translate(30px, -40px) scale(1.05); }
+  66%      { transform: translate(-20px, 20px) scale(0.95); }
+}
+
+@keyframes gradient-shift {
+  0%, 100% { background-position: 0% 50%; }
+  50%      { background-position: 100% 50%; }
+}
+
+.animate-slide-in      { animation: slide-in 0.3s ease-out; }
+.animate-slide-out     { animation: slide-out 0.3s ease-out forwards; }
+.animate-fade-in       { animation: fade-in 0.3s ease-out; }
+.animate-fade-in-scale { animation: fade-in-scale 0.2s ease-out; }
+.animate-pulse-glow    { animation: pulse-glow 2s ease-in-out infinite; }
+.animate-blob          { animation: blob-float 8s ease-in-out infinite; }
+.animate-gradient      { 
+  background-size: 200% 200%;
+  animation: gradient-shift 4s ease infinite;
+}
+
+/* Stagger children fade-in */
+.stagger > * {
+  animation: fade-in 0.35s ease-out both;
+}
+.stagger > *:nth-child(1) { animation-delay: 0ms; }
+.stagger > *:nth-child(2) { animation-delay: 50ms; }
+.stagger > *:nth-child(3) { animation-delay: 100ms; }
+.stagger > *:nth-child(4) { animation-delay: 150ms; }
+.stagger > *:nth-child(5) { animation-delay: 200ms; }
+.stagger > *:nth-child(6) { animation-delay: 250ms; }
+
+/* ── Scrollbar ───────────────────────────────────────── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.16); }
+
+/* ── Selection ───────────────────────────────────────── */
+::selection {
+  background: var(--accent-dim);
+  color: var(--text-primary);
+}
+
+/* ── Focus visible ───────────────────────────────────── */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }

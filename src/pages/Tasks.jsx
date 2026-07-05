@@ -1,32 +1,27 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { auth, db } from "../firebase";
-import {
-  collection,
-  onSnapshot,
-  query,
-  where,
-  deleteDoc,
-  updateDoc,
-  doc,
-} from "firebase/firestore";
+import React, { useMemo, useState } from "react";
+import { useTasks, useTaskActions } from "../hooks/useTasks";
+import { useToast } from "../contexts/ToastContext";
+import ConfirmDialog from "../components/ConfirmDialog";
+import { useKeyboard } from "../hooks/useKeyboard";
+import EditTaskModal from "../components/EditTaskModal";
 
-function tomorrowKey() {
-  const t = new Date();
-  t.setDate(t.getDate() + 1);
-  const y = t.getFullYear();
-  const m = String(t.getMonth() + 1).padStart(2, "0");
-  const d = String(t.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
-function badgeClass(value) {
-  return "badge";
+function badgeVariant(value) {
+  const variants = {
+    high: "badge-danger",
+    medium: "badge-warn",
+    low: "badge",
+    done: "badge-success",
+    pending: "badge",
+    failed: "badge-danger",
+    doing: "badge-accent animate-pulse-glow",
+  };
+  return variants[value] || "badge";
 }
 
 export default function Tasks() {
-  const user = auth.currentUser;
-
-  const [tasks, setTasks] = useState([]);
+  const { tasks } = useTasks();
+  const { completeTask, failTask, postponeTask, deleteTask, updateTask } = useTaskActions();
+  const toast = useToast();
 
   // UI states
   const [search, setSearch] = useState("");
@@ -35,48 +30,66 @@ export default function Tasks() {
   const [type, setType] = useState("all");
   const [sortBy, setSortBy] = useState("newest"); // newest | oldest | priority
 
-  // ✅ Fetch tasks
-  useEffect(() => {
-    if (!user) return;
+  // Dialog states
+  const [deleteDialog, setDeleteDialog] = useState({ isOpen: false, id: null });
+  const [failDialog, setFailDialog] = useState({ isOpen: false, id: null, reason: "" });
+  const [editModal, setEditModal] = useState({ isOpen: false, task: null });
 
-    const q = query(collection(db, "tasks"), where("uid", "==", user.uid));
-    const unsub = onSnapshot(q, (snap) => {
-      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      setTasks(list);
-    });
+  useKeyboard({
+    "mod+k": () => {
+      document.getElementById("task-search-input")?.focus();
+    }
+  });
 
-    return () => unsub();
-  }, [user]);
-
-  // ✅ Actions
-  const deleteTask = async (id) => {
-    await deleteDoc(doc(db, "tasks", id));
+  // ✅ Actions via Dialogs
+  const confirmDelete = async () => {
+    const { id } = deleteDialog;
+    setDeleteDialog({ isOpen: false, id: null });
+    try {
+      await deleteTask(id);
+      toast.info("Task deleted");
+    } catch (err) { console.error(err);
+      toast.error("Failed to delete task");
+    }
   };
 
-  const completeTask = async (id) => {
-    await updateDoc(doc(db, "tasks", id), {
-      status: "done",
-      completedAt: Date.now(),
-    });
+  const confirmFail = async () => {
+    const { id, reason } = failDialog;
+    setFailDialog({ isOpen: false, id: null, reason: "" });
+    try {
+      await failTask(id, reason || "No reason provided");
+      toast.error("Task marked as failed");
+    } catch (err) { console.error(err);
+      toast.error("Failed to update task");
+    }
   };
 
-  const postponeTask = async (id) => {
-    await updateDoc(doc(db, "tasks", id), {
-      dueDate: tomorrowKey(),
-      status: "pending",
-      postponeCount: 1,
-    });
+  const handleComplete = async (id) => {
+    try {
+      await completeTask(id);
+      toast.success("Task completed! 🎉");
+    } catch (err) { console.error(err);
+      toast.error("Failed to complete task");
+    }
   };
 
-  const failTask = async (id) => {
-    const reason = prompt("Why did you fail this task?");
-    if (reason === null) return;
+  const handlePostpone = async (id) => {
+    try {
+      await postponeTask(id);
+      toast.warn("Task postponed to tomorrow");
+    } catch (err) { console.error(err);
+      toast.error("Failed to postpone task");
+    }
+  };
 
-    await updateDoc(doc(db, "tasks", id), {
-      status: "failed",
-      failedAt: Date.now(),
-      failedReason: reason || "No reason",
-    });
+  const handleEditSave = async (id, data) => {
+    try {
+      await updateTask(id, data);
+      toast.success("Task updated");
+    } catch (err) {
+      toast.error("Failed to update task");
+      console.error(err);
+    }
   };
 
   // ✅ Filter + sort
@@ -105,67 +118,67 @@ export default function Tasks() {
   }, [tasks, search, status, priority, type, sortBy]);
 
   const counts = useMemo(() => {
-    const c = { all: tasks.length, pending: 0, done: 0, failed: 0 };
+    const c = { all: tasks.length, pending: 0, doing: 0, done: 0, failed: 0 };
     for (const t of tasks) {
       if (t.status === "pending") c.pending++;
-      if (t.status === "done") c.done++;
-      if (t.status === "failed") c.failed++;
+      else if (t.status === "doing") c.doing++;
+      else if (t.status === "done") c.done++;
+      else if (t.status === "failed") c.failed++;
     }
     return c;
   }, [tasks]);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6 animate-fade-in p-6">
       {/* Header */}
-      <div className="card p-6">
+      <div className="page-header">
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
-            <h2 className="text-2xl font-bold tracking-tight">✅ Tasks</h2>
-            <p className="text-sm text-zinc-400 mt-2">
-              Search. Filter. Execute. No more “tomorrow”.
-            </p>
+            <h2>✅ All Tasks</h2>
+            <p>Search. Filter. Execute. No more "tomorrow".</p>
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-3 flex-wrap mt-2">
             <span className="badge">All: {counts.all}</span>
             <span className="badge">Pending: {counts.pending}</span>
-            <span className="badge">Done: {counts.done}</span>
-            <span className="badge">Failed: {counts.failed}</span>
+            <span className="badge-accent">Doing: {counts.doing}</span>
+            <span className="badge-success">Done: {counts.done}</span>
+            <span className="badge-danger">Failed: {counts.failed}</span>
           </div>
         </div>
       </div>
 
       {/* Filters */}
-      <div className="card p-5">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
-          <div className="lg:col-span-4">
+      <div className="section-card">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div className="lg:col-span-4 relative">
             <input
-              className="input w-full"
-              placeholder="🔍 Search tasks..."
+              id="task-search-input"
+              className="input w-full pl-10"
+              placeholder="Search tasks..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]">
+              🔍
+            </span>
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-[var(--text-muted)] font-mono bg-[var(--glass-light)] px-2 py-1 rounded border border-[var(--border)] hidden sm:inline-block pointer-events-none">
+              ⌘K
+            </span>
           </div>
 
           <div className="lg:col-span-2">
-            <select
-              className="select w-full"
-              value={status}
-              onChange={(e) => setStatus(e.target.value)}
-            >
+            <select className="select w-full" value={status} onChange={(e) => setStatus(e.target.value)}>
               <option value="all">All status</option>
               <option value="pending">Pending</option>
+              <option value="doing">Doing</option>
               <option value="done">Done</option>
               <option value="failed">Failed</option>
             </select>
           </div>
 
           <div className="lg:col-span-2">
-            <select
-              className="select w-full"
-              value={priority}
-              onChange={(e) => setPriority(e.target.value)}
-            >
+            <select className="select w-full" value={priority} onChange={(e) => setPriority(e.target.value)}>
               <option value="all">All priority</option>
               <option value="high">🔥 High</option>
               <option value="medium">⚡ Medium</option>
@@ -174,11 +187,7 @@ export default function Tasks() {
           </div>
 
           <div className="lg:col-span-2">
-            <select
-              className="select w-full"
-              value={type}
-              onChange={(e) => setType(e.target.value)}
-            >
+            <select className="select w-full" value={type} onChange={(e) => setType(e.target.value)}>
               <option value="all">All type</option>
               <option value="study">Study</option>
               <option value="work">Work</option>
@@ -188,11 +197,7 @@ export default function Tasks() {
           </div>
 
           <div className="lg:col-span-2">
-            <select
-              className="select w-full"
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-            >
+            <select className="select w-full" value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
               <option value="newest">Sort: Newest</option>
               <option value="oldest">Sort: Oldest</option>
               <option value="priority">Sort: Priority</option>
@@ -200,72 +205,71 @@ export default function Tasks() {
           </div>
         </div>
 
-        <div className="mt-4 text-xs text-zinc-400">
-          Showing <span className="text-white font-semibold">{filtered.length}</span>{" "}
-          tasks
+        <div className="mt-4 text-sm font-medium text-[var(--text-muted)]">
+          Showing <span className="text-[var(--text-primary)] font-bold">{filtered.length}</span> tasks
         </div>
       </div>
 
       {/* Task List */}
-      <div className="space-y-3">
+      <div className="space-y-4">
         {filtered.length === 0 ? (
-          <div className="card p-6">
-            <p className="text-sm text-zinc-400">
-              No tasks found. Try clearing filters.
-            </p>
+          <div className="empty-state py-12">
+            <span className="empty-state-icon">📝</span>
+            <p className="empty-state-text">No tasks found matching your filters.</p>
           </div>
         ) : (
           filtered.map((t) => (
-            <div
-              key={t.id}
-              className="card p-5 flex items-start justify-between gap-4 flex-wrap"
-            >
+            <div key={t.id} className="task-card flex items-start justify-between gap-6 flex-wrap group transition-all">
               {/* Left */}
-              <div className="min-w-[240px] flex-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <p className="font-semibold text-lg">{t.title}</p>
-                  <span className={badgeClass()}>{t.status}</span>
-                  <span className={badgeClass()}>{t.priority}</span>
-                  <span className={badgeClass()}>#{t.type}</span>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-3 flex-wrap">
+                  <p className="font-bold text-lg">{t.title}</p>
+                  <span className={badgeVariant(t.status)}>{(t.status || "pending").toUpperCase()}</span>
+                  <span className={badgeVariant(t.priority)}>{t.priority}</span>
+                  <span className="badge">#{t.type}</span>
                 </div>
 
-                <div className="mt-2 text-xs text-zinc-400 flex flex-wrap gap-3">
-                  <span>📅 {t.dueDate || "No date"}</span>
-                  <span>
-                    ⏰ {t.startTime ? t.startTime : "No time"}
+                <div className="mt-3 text-sm font-medium text-[var(--text-muted)] flex flex-wrap gap-4">
+                  <span className="flex items-center gap-1.5"><span className="text-base">📅</span> {t.dueDate || "No date"}</span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="text-base">⏰</span> {t.startTime ? t.startTime : "No time"}
                     {t.endTime ? ` → ${t.endTime}` : ""}
                   </span>
-                  {t.difficulty && <span>🏋️ {t.difficulty}</span>}
+                  {t.difficulty && <span className="flex items-center gap-1.5"><span className="text-base">🏋️</span> {t.difficulty}</span>}
                 </div>
 
                 {t.failedReason && (
-                  <div className="mt-3 text-xs text-red-200 bg-red-500/10 border border-red-500/20 rounded-2xl p-3">
-                    <b>Failed reason:</b> {t.failedReason}
+                  <div className="mt-4 text-sm text-[var(--danger)] bg-[var(--danger)]/10 border border-[var(--danger)]/20 rounded-xl p-3 font-medium">
+                    <b className="text-[var(--danger)] mr-1">Failed reason:</b> {t.failedReason}
                   </div>
                 )}
               </div>
 
               {/* Right Actions */}
-              <div className="flex items-center gap-2 flex-wrap">
+              <div className="flex items-center gap-3 flex-wrap">
+                <button className="btn-ghost" onClick={() => setEditModal({ isOpen: true, task: t })}>
+                  ✏️ Edit
+                </button>
+
                 {t.status !== "done" && (
-                  <button className="btn-primary" onClick={() => completeTask(t.id)}>
+                  <button className="btn-success shadow-[0_0_15px_rgba(34,197,94,0.15)]" onClick={() => handleComplete(t.id)}>
                     ✅ Done
                   </button>
                 )}
 
                 {t.status === "pending" && (
-                  <button className="btn-ghost" onClick={() => postponeTask(t.id)}>
+                  <button className="btn-ghost" onClick={() => handlePostpone(t.id)}>
                     ⏳ Postpone
                   </button>
                 )}
 
                 {t.status !== "failed" && t.status !== "done" && (
-                  <button className="btn-ghost" onClick={() => failTask(t.id)}>
+                  <button className="btn-ghost text-[var(--danger)] hover:text-white hover:bg-[var(--danger)]" onClick={() => setFailDialog({ isOpen: true, id: t.id, reason: "" })}>
                     ❌ Fail
                   </button>
                 )}
 
-                <button className="btn-ghost" onClick={() => deleteTask(t.id)}>
+                <button className="btn-danger" onClick={() => setDeleteDialog({ isOpen: true, id: t.id })}>
                   🗑 Delete
                 </button>
               </div>
@@ -273,6 +277,38 @@ export default function Tasks() {
           ))
         )}
       </div>
+
+      {/* Dialogs */}
+      <ConfirmDialog
+        isOpen={deleteDialog.isOpen}
+        title="Delete Task"
+        message="Are you sure you want to permanently delete this task? This action cannot be undone."
+        confirmText="Delete Permanently"
+        isDanger={true}
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteDialog({ isOpen: false, id: null })}
+      />
+
+      <ConfirmDialog
+        isOpen={failDialog.isOpen}
+        title="Fail Task"
+        message="Why did you fail this task? Accountability starts here."
+        confirmText="Mark as Failed"
+        isDanger={true}
+        showInput={true}
+        inputPlaceholder="Reason for failure..."
+        inputValue={failDialog.reason}
+        onInputChange={(val) => setFailDialog(prev => ({ ...prev, reason: val }))}
+        onConfirm={confirmFail}
+        onCancel={() => setFailDialog({ isOpen: false, id: null, reason: "" })}
+      />
+
+      <EditTaskModal
+        isOpen={editModal.isOpen}
+        task={editModal.task}
+        onClose={() => setEditModal({ isOpen: false, task: null })}
+        onSave={handleEditSave}
+      />
     </div>
   );
 }

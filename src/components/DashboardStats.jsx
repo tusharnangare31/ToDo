@@ -1,72 +1,54 @@
 import React, { useMemo } from "react";
-
-function isToday(dateStr) {
-  if (!dateStr) return false;
-  const today = new Date();
-  const y = today.getFullYear();
-  const m = String(today.getMonth() + 1).padStart(2, "0");
-  const d = String(today.getDate()).padStart(2, "0");
-  return dateStr === `${y}-${m}-${d}`;
-}
-
-function isOverdue(task) {
-  if (!task?.dueDate) return false;
-  if (task.status === "completed") return false;
-
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const due = new Date(task.dueDate);
-  due.setHours(0, 0, 0, 0);
-  return due < today;
-}
+import { isToday, isOverdue } from "../utils/dateUtils";
 
 export default function DashboardStats({ tasks = [] }) {
   const stats = useMemo(() => {
     const total = tasks.length;
-    const completed = tasks.filter((t) => t.status === "completed").length;
-    const pending = tasks.filter((t) => t.status !== "completed").length;
+    const completed = tasks.filter((t) => t.status === "done").length;
+    const pending = tasks.filter((t) => t.status === "pending" || t.status === "doing").length;
     const todayTasks = tasks.filter((t) => isToday(t.dueDate)).length;
     const overdue = tasks.filter(isOverdue).length;
+    const failed = tasks.filter((t) => t.status === "failed").length;
 
-    // ✅ Discipline Score (simple + effective)
-    // Completed gives points, overdue reduces points
-    let score = completed * 10 - overdue * 15;
-    if (score < 0) score = 0;
-    if (score > 100) score = 100;
+    const totalActionable = completed + overdue + failed;
+    let score = totalActionable > 0
+      ? Math.round((completed / totalActionable) * 100)
+      : 0;
+    score = Math.max(0, Math.min(100, score));
 
-    return { total, completed, pending, todayTasks, overdue, score };
+    return { total, completed, pending, todayTasks, overdue, failed, score };
   }, [tasks]);
 
+  const scoreColor = stats.score >= 70 ? "var(--success)" : stats.score >= 40 ? "var(--warn)" : "var(--danger)";
+
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-      <div className="card p-4">
-        <p className="text-xs text-zinc-400">Today</p>
-        <p className="text-2xl font-bold mt-1">{stats.todayTasks}</p>
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 animate-fade-in stagger">
+      <div className="stat-card">
+        <div className="stat-label">Tasks Today</div>
+        <div className="stat-value">{stats.total}</div>
+      </div>
+      
+      <div className="stat-card">
+        <div className="stat-label">Completed</div>
+        <div className="stat-value text-[var(--success)]">{stats.completed}</div>
       </div>
 
-      <div className="card p-4">
-        <p className="text-xs text-zinc-400">Completed</p>
-        <p className="text-2xl font-bold mt-1">{stats.completed}</p>
+      <div className="stat-card">
+        <div className="stat-label">Pending / Overdue</div>
+        <div className="stat-value">
+          <span className="text-[var(--warn)]">{stats.pending}</span>
+          <span className="text-[var(--text-muted)] text-lg mx-1">/</span>
+          <span className="text-[var(--danger)]">{stats.overdue}</span>
+        </div>
       </div>
 
-      <div className="card p-4">
-        <p className="text-xs text-zinc-400">Pending</p>
-        <p className="text-2xl font-bold mt-1">{stats.pending}</p>
-      </div>
-
-      <div className="card p-4">
-        <p className="text-xs text-zinc-400">Overdue</p>
-        <p className="text-2xl font-bold mt-1">{stats.overdue}</p>
-      </div>
-
-      <div className="card p-4 col-span-2 lg:col-span-1">
-        <p className="text-xs text-zinc-400">Discipline Score</p>
-        <p className="text-2xl font-bold mt-1">{stats.score}/100</p>
-        <div className="mt-3 h-2 w-full rounded-full bg-white/10 overflow-hidden">
-          <div
-            className="h-2 bg-white"
-            style={{ width: `${stats.score}%` }}
-          />
+      <div className="stat-card" style={{ borderBottom: `2px solid ${scoreColor}` }}>
+        <div className="stat-label flex items-center justify-between">
+          <span>Discipline Score</span>
+          <span className="text-xs">🔥</span>
+        </div>
+        <div className="stat-value" style={{ color: scoreColor }}>
+          {stats.score}%
         </div>
       </div>
     </div>
